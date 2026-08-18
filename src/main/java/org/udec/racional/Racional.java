@@ -27,8 +27,8 @@ public class Racional {
     }
 
     public Racional sumar(Racional r) throws DenominadorIncorrectoExcepcion {
-        int num = this.numerador * r.denominador + this.denominador * r.numerador;
-        int den = this.denominador * r.denominador;
+        int num = this.numerador + r.numerador;
+        int den = this.denominador + r.denominador;
         return new Racional(num, den);
     }
 
