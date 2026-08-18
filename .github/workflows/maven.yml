@@ -1,0 +1,58 @@
+# Flujo de integracion continua del ejemplo con JUnit 5.
+# Es el equivalente en Java del workflow que aparece en la clase 2 para Python:
+# mismos eventos, mismos permisos, misma idea de un runner limpio en cada
+# ejecucion. Solo cambian el interprete y la herramienta de construccion.
+name: Java application
+
+# Eventos que disparan el flujo. Sin esta seccion el workflow nunca se ejecuta.
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+# Permisos minimos: este flujo solo necesita leer el codigo.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # El runner: una maquina virtual limpia, creada y destruida en cada ejecucion.
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Traer el codigo del repositorio al runner.
+    - uses: actions/checkout@v4
+
+    # 2. Instalar el JDK. El pom.xml compila para Java 12, que no se distribuye
+    #    como JDK: se usa un JDK 17 y se le pide a javac que genere bytecode 12.
+    #    'cache: maven' guarda ~/.m2 entre ejecuciones, para no volver a
+    #    descargar JUnit en cada build.
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    # 3. Compilar y ejecutar las pruebas. 'verify' recorre el ciclo de vida de
+    #    Maven hasta la verificacion, asi que incluye compile y test.
+    #    --batch-mode quita las barras de progreso, ilegibles en un log de CI.
+    - name: Build and test with Maven
+      run: mvn --batch-mode verify
+
+    # 4. Publicar el resultado de las pruebas en el resumen del job. Surefire
+    #    deja un .txt por clase en target/surefire-reports/. 'if: always()' hace
+    #    que el resumen aparezca tambien cuando las pruebas fallan, que es justo
+    #    cuando mas se necesita mirarlo.
+    - name: Publicar el resumen de las pruebas
+      if: always()
+      run: |
+        if [ -d target/surefire-reports ]; then
+          {
+            echo '### Pruebas'
+            echo '```'
+            cat target/surefire-reports/*.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
