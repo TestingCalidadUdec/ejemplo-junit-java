@@ -1,0 +1,13 @@
+target/
+*.class
+*.jar
+
+# Javadoc generado con: mvn javadoc:javadoc
+doc/
+site/
+
+# IDE y sistema operativo
+.idea/
+*.iml
+.vscode/
+.DS_Store
